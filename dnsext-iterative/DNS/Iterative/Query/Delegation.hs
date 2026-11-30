@@ -129,7 +129,7 @@ delegationWithCache zone dnskeys dom msg = do
         match rr = rrtype rr `elem` [A, AAAA] && rrname rr `isSubDomainOf` zone && rrname rr `Set.member` nsSet
         nsSet = Set.fromList $ map fst nsps
 
-    unsignedDelegationOrNoData = unsignedDelegationOrNoDataAction zone dnskeys dom A msg
+    unsignedDelegationOrNoData = unsignedDelegationOrNoDataAction zone dnskeys dom DS msg
 {- FOURMOLU_ENABLE -}
 
 {- FOURMOLU_DISABLE -}
