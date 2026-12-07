@@ -150,7 +150,7 @@ udpResolver1 ri@ResolveInfo{rinfoActions = ra@ResolveActions{..}, ..} q qctl0 = 
                             }
                 mismatch e = do
                     ractionLog Log.DEBUG Nothing $ errLogs e $ show msg
-                    recvAnswer ident recv tx
+                    E.throwIO e
 
     open = do
         let host = show rinfoIP
