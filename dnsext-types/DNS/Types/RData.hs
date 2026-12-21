@@ -206,6 +206,16 @@ instance ResourceData RD_SOA where
 {- FOURMOLU_ENABLE -}
 
 {- FOURMOLU_DISABLE -}
+-- | Reading the RDATA of SOA.  MINIMUM is the TTL of negative responses
+--   (RFC 2308 Sec 4), so it is read with `getTTL`.
+--
+-- >>> :seti -XOverloadedStrings
+-- >>> soa = RD_SOA "ns.example." "root@example." (Serial 1) 0x80000000 0x80000000 0x80000000
+-- >>> minimum' ttl = soa_minimum <$> runParser (get_soa 0) (runBuilder 64 $ putResourceData Original $ soa ttl)
+-- >>> minimum' 0x7fffffff
+-- Right 2147483647(24855 days)
+-- >>> minimum' 0x80000000
+-- Right 0(secs)
 get_soa :: Int -> Parser RD_SOA
 get_soa _ rbuf ref = do
     soa_mname   <- getDomainRFC1035 rbuf ref
@@ -214,7 +224,7 @@ get_soa _ rbuf ref = do
     soa_refresh <- getSeconds rbuf ref
     soa_retry   <- getSeconds rbuf ref
     soa_expire  <- getSeconds rbuf ref
-    soa_minimum <- getSeconds rbuf ref
+    soa_minimum <- getTTL     rbuf ref
     return RD_SOA{..}
 {- FOURMOLU_ENABLE -}
 

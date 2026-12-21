@@ -143,7 +143,7 @@ mkRData dom typ =
                 <*> genSeconds
                 <*> genSeconds
                 <*> genSeconds
-                <*> genSeconds
+                <*> genTTL
         PTR -> rd_ptr <$> genDomain
         SRV -> rd_srv <$> genWord16 <*> genWord16 <*> genWord16 <*> genDomain
         DNAME -> rd_dname <$> genDomain
