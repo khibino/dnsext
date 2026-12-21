@@ -29,3 +29,17 @@ putSeconds (Seconds n) wbuf _ = put32 wbuf n
 
 getSeconds :: Parser Seconds
 getSeconds rbuf _ = Seconds <$> get32 rbuf
+
+{- FOURMOLU_DISABLE -}
+-- | Reading a TTL.  A value with the top bit set is read as zero (RFC 2181 Sec 8).
+--
+-- >>> ttl = runParser getTTL . runBuilder 4 . putSeconds
+-- >>> ttl 0x7fffffff
+-- Right 2147483647(24855 days)
+-- >>> ttl 0x80000000
+-- Right 0(secs)
+getTTL :: Parser Seconds
+getTTL rbuf ref = do
+    ttl <- getSeconds rbuf ref
+    return $ if ttl > 0x7fffffff then 0 else ttl
+{- FOURMOLU_ENABLE -}

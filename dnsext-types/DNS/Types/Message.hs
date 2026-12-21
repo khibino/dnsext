@@ -847,12 +847,22 @@ getResourceRecords n rbuf ref = go 0 id
 --   stopping short and reading what is left of it as though it were a
 --   record: either way we see records which the peer did not send and
 --   which another implementation does not see.
+--
+--   The TTL is read with `getTTL`, except that of OPT which holds other
+--   things in that field.
+--
+-- >>> :seti -XOverloadedStrings
+-- >>> rr typ ttl = runParser getResourceRecord . runBuilder 64 . putResourceRecord Original . ResourceRecord "www.example." typ IN ttl
+-- >>> rrttl <$> rr A 0x80000000 (rd_a "192.0.2.1")
+-- Right 0(secs)
+-- >>> rrttl <$> rr OPT 0x80000000 (rd_opt [])
+-- Right 2147483648(24855 days)
 getResourceRecord :: Parser ResourceRecord
 getResourceRecord rbuf ref = do
     rrname  <- getDomainRFC1035 rbuf ref
     rrtype  <- getTYPE rbuf ref
     rrclass <- getCLASS rbuf ref
-    rrttl   <- getSeconds rbuf ref
+    rrttl   <- (if rrtype == OPT then getSeconds else getTTL) rbuf ref
     len     <- getInt16 rbuf
     start   <- position rbuf
     rdata   <- getRData rrtype len rbuf ref
