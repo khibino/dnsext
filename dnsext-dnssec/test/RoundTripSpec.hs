@@ -132,8 +132,9 @@ genDomain =
 genKeyTag :: Gen KeyTag
 genKeyTag = arbitrary
 
+-- RFC 2181 Sec 8
 genTTL :: Gen TTL
-genTTL = Seconds <$> arbitrary
+genTTL = Seconds . (`div` 2) <$> arbitrary
 
 genWord8 :: Gen Word8
 genWord8 = arbitrary

@@ -122,6 +122,18 @@ instance ResourceData RD_RRSIG where
         putOpaque rrsig_signature wbuf ref
 
 {- FOURMOLU_DISABLE -}
+-- | Reading the RDATA of RRSIG.
+--
+--   RFC 4034 Sec 3.1.4: the Original TTL is the TTL of the covered RRset
+--   in the zone, which has 31 bits (RFC 2181 Sec 8).  An RRSIG whose
+--   Original TTL has the top bit set is refused.
+--
+-- >>> sig ttl = RD_RRSIG A ED25519 2 ttl (toDNSTime 0) (toDNSTime 0) 12345 "example." ""
+-- >>> rrsig ttl = runParser (get_rrsig $ resourceDataSize $ sig ttl) $ runBuilder 64 $ putResourceData Original (sig ttl)
+-- >>> rrsig_ttl <$> rrsig 0x7fffffff
+-- Right 2147483647(24855 days)
+-- >>> rrsig_ttl <$> rrsig 0x80000000
+-- Left (DecodeError "Original TTL of RRSIG of A, signed by \"example.\" with the key tag 12345, is 2147483648(24855 days), beyond 31 bits")
 get_rrsig :: Int -> Parser RD_RRSIG
 get_rrsig lim rbuf ref = do
     -- The signature follows a variable length zone name
@@ -138,6 +150,11 @@ get_rrsig lim rbuf ref = do
     rrsig_inception  <- getDNSTime rbuf ref
     rrsig_key_tag    <- get16 rbuf
     rrsig_zone       <- getDomain rbuf ref -- XXX: Enforce no compression?
+    when (rrsig_ttl > 0x7fffffff) $
+        failParser $
+            "Original TTL of RRSIG of " ++ show rrsig_type ++ ", signed by " ++ show rrsig_zone
+                ++ " with the key tag " ++ show rrsig_key_tag ++ ", is " ++ show rrsig_ttl
+                ++ ", beyond 31 bits"
     pos <- position rbuf
     rrsig_signature  <- getOpaque (end - pos) rbuf ref
     return RD_RRSIG{..}
